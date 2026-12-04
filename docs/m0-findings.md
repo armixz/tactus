@@ -82,3 +82,44 @@ Input report `0x01` layout:
 | Confirm the Fn bit | needs a driver below the class driver | driver path decision |
 | USB descriptors | `hidprobe list` with each device cabled | Devices must be plugged in |
 | Keyboard live collections | `hidprobe list` | Keyboard was not connected during these runs |
+
+## Driverless route: patching the cached Bluetooth record (3 December 2026)
+
+Windows builds a Bluetooth HID device's report layout from the SDP record cached under
+`HKLM\SYSTEM\CurrentControlSet\Services\BTHPORT\Parameters\Devices\<addr>\CachedServices\00010000`.
+Administrators can write that value. `tools/experiments/sdp_patch.py` rewrites the report descriptor
+inside the record; `apply_sdp.ps1` writes it and restarts the device's HID stack.
+Secure Boot and Memory Integrity stayed on throughout, and no driver was installed.
+
+| Step | Result |
+|---|---|
+| Add feature report `0xF1` to the battery collection | **Windows picks it up** after a device restart |
+| `setfeature F1 02 01` through that collection | **Accepted by the mouse**; reads back as `F1 90 04` |
+| Report `0x12` redeclared as a 7-byte vendor report in a shared collection, multitouch on | **Reports reach a normal program**: `12 00 00 00 00 00 00 00` about once a second (idle, no finger) |
+| Same, declared as 133 bytes | Nothing arrives, not even the idle reports |
+| Declared 7 bytes, mode `F1 02 00` | Accepted; nothing arrived in 15 s (mouse was not being moved) |
+
+### What this means
+
+- The multitouch enable and the raw report stream are reachable **with no driver**. This reopens the free,
+  Secure-Boot-on route that the earlier test had closed.
+- **Windows drops reports shorter than the declared length.** It does not pad them. The touch report's
+  length varies (8 bytes with no finger, 14 + 8 x N with N fingers), and a descriptor can declare only one
+  length per report ID, so not every report can get through.
+- Still unknown: whether reports **longer** than declared are truncated and delivered, or dropped. If
+  truncated, declaring 21 bytes would deliver every report that has at least one finger (pointer motion,
+  buttons and the first finger), which is enough for one-finger scrolling.
+
+### Costs of this route, if it works
+
+- Windows no longer sees a mouse, so our app must move the pointer and click. Until the app runs (sign-in
+  screen) and on the secure desktop (UAC prompts) the mouse does nothing unless a helper runs there too.
+- Reports with no finger on the surface would be dropped, so moving the mouse while holding it only by
+  its sides would not move the pointer.
+- Two-finger gestures are lost if longer reports are truncated to the first finger.
+- Windows may rewrite the cached record on re-pairing; the app would have to re-apply the patch.
+
+### Next test (needs someone at the mouse)
+
+Declare 21 bytes, multitouch on, watch for 30 s while: sliding one finger, sliding two fingers, moving the
+mouse with a finger resting on it, and moving it held by the sides only.

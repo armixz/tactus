@@ -169,33 +169,33 @@ pub fn hid_device_paths() -> Vec<String> {
 }
 
 /// Read one input report with a timeout. The handle must be opened with FILE_FLAG_OVERLAPPED.
-pub fn read_overlapped(h: HANDLE, len: usize, timeout_ms: u32) -> Option<Vec<u8>> {
+/// Ok(None) = timed out; Err(code) = the read itself failed.
+pub fn read_overlapped(h: HANDLE, len: usize, timeout_ms: u32) -> Result<Option<Vec<u8>>, u32> {
     unsafe {
         let event = CreateEventW(null(), 1, 0, null());
         if event.is_null() {
-            return None;
+            return Err(GetLastError());
         }
         let mut ov = OVERLAPPED { Internal: 0, InternalHigh: 0, Offset: 0, OffsetHigh: 0, hEvent: event };
         let mut buf = vec![0u8; len];
         let mut read = 0u32;
-        let mut ok = ReadFile(h, buf.as_mut_ptr(), len as u32, &mut read, &mut ov) != 0;
-        if !ok && GetLastError() == ERROR_IO_PENDING {
-            if WaitForSingleObject(event, timeout_ms) == WAIT_OBJECT_0 {
-                ok = GetOverlappedResult(h, &mut ov, &mut read, 0) != 0;
+        let mut result = Ok(None);
+        if ReadFile(h, buf.as_mut_ptr(), len as u32, &mut read, &mut ov) != 0 {
+            result = Ok(Some(read));
+        } else {
+            let err = GetLastError();
+            if err != ERROR_IO_PENDING {
+                result = Err(err);
+            } else if WaitForSingleObject(event, timeout_ms) == WAIT_OBJECT_0 {
+                result = if GetOverlappedResult(h, &mut ov, &mut read, 0) != 0 { Ok(Some(read)) } else { Err(GetLastError()) };
             } else {
                 CancelIo(h);
                 // Wait for the cancelled request to finish before the buffer goes away.
                 GetOverlappedResult(h, &mut ov, &mut read, 1);
-                ok = false;
             }
         }
         CloseHandle(event);
-        if ok {
-            buf.truncate(read as usize);
-            Some(buf)
-        } else {
-            None
-        }
+        result.map(|r| r.map(|n| { buf.truncate(n as usize); buf }))
     }
 }
 

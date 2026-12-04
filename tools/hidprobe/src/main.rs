@@ -307,9 +307,16 @@ fn cmd_watch(index: &str, secs: u64) {
     let mut count = 0u32;
     while Instant::now() < deadline {
         let left = deadline.saturating_duration_since(Instant::now()).as_millis().min(1000) as u32;
-        if let Some(b) = read_overlapped(h, len, left) {
-            count += 1;
-            println!("{:>8.3}s  {}", start.elapsed().as_secs_f64(), hex(&b));
+        match read_overlapped(h, len, left) {
+            Ok(Some(b)) => {
+                count += 1;
+                println!("{:>8.3}s  {}", start.elapsed().as_secs_f64(), hex(&b));
+            }
+            Ok(None) => {}
+            Err(e) => {
+                println!("{:>8.3}s  read failed, Windows error {e}", start.elapsed().as_secs_f64());
+                std::thread::sleep(Duration::from_millis(500));
+            }
         }
     }
     println!("{count} reports.");
