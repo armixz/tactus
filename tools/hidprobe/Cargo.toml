@@ -1,0 +1,8 @@
+[package]
+name = "hidprobe"
+version = "0.1.0"
+edition = "2021"
+license = "GPL-2.0-only"
+description = "Inspect Apple HID devices on Windows: collections, report descriptors, battery, raw reports"
+
+[dependencies]

@@ -1,0 +1,10 @@
+target/
+bin/
+obj/
+.vs/
+*.user
+x64/
+Debug/
+Release/
+*.pfx
+*.cer
