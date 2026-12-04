@@ -123,3 +123,29 @@ Secure Boot and Memory Integrity stayed on throughout, and no driver was install
 
 Declare 21 bytes, multitouch on, watch for 30 s while: sliding one finger, sliding two fingers, moving the
 mouse with a finger resting on it, and moving it held by the sides only.
+
+## 21-byte trial with a person at the mouse (3 December 2026)
+
+Report `0x12` declared as 21 payload bytes (22 with the ID, the size of a one-finger frame), multitouch
+on, watched for 30 s while the mouse was handled.
+
+| Observation | Value |
+|---|---|
+| Reports received | 314, every one exactly 22 bytes, all ID `0x12` |
+| When | 0-2.9 s and 4.2-6.0 s; nothing in the remaining 24 s |
+| Finger record | Present and changing: positions, touch size, state nibble 3 (start), 4 (drag, 244 of 314), 5-7 (lift), 0 |
+| Pointer motion / button in the same frame | 30 reports, including one left click |
+| Rate while a finger moves | about 70-75 reports per second |
+
+### Reading
+
+- **One-finger touch frames reach a normal program with no driver.** Scroll data, pointer motion and
+  clicks are all in them.
+- The stream stopped the moment the single finger lifted, and nothing arrived while (as far as we know)
+  two fingers and a sides-only grip were tried. Together with the earlier result that shorter reports are
+  dropped, the simplest explanation is that **Windows passes only reports of exactly the declared
+  length**: longer ones are dropped too, not cut down.
+- If that holds, this route delivers data only while exactly one contact is on the surface. No finger,
+  two fingers, or a palm plus a finger all produce frames of another length and vanish.
+
+Not yet confirmed: what the person was doing in the silent 24 s.
