@@ -149,3 +149,28 @@ on, watched for 30 s while the mouse was handled.
   two fingers, or a palm plus a finger all produce frames of another length and vanish.
 
 Not yet confirmed: what the person was doing in the silent 24 s.
+
+## Single-action trials (3 December 2026)
+
+Same setup as the 21-byte trial (one-finger frame size declared, multitouch on), 15 s each.
+
+| Action | Reports | Rate | Notes |
+|---|---|---|---|
+| One finger sliding down, repeatedly | 882 | 50-70 per second, no gaps | 28 clean strokes, each about 0.33 s, about 30 samples, about 1,000 units of travel |
+| Two fingers sliding sideways | 32 | about 2 per second | Only the instants when a single contact was registered |
+| Normal use: moving and clicking with a natural grip | 346 | bursts, otherwise 2 per second | Reports in only 19% of 100 ms slots; 7 left clicks and 216 movement reports seen |
+
+### Verdict on the driverless touch route
+
+- Windows passes only reports whose length equals the declared one. Confirmed for shorter (no finger)
+  and for longer (two fingers).
+- With the one-finger size declared, a natural grip delivers data about a fifth of the time. The pointer
+  would freeze the rest of the time, so this cannot replace the mouse's normal operation.
+- One-finger scrolling by itself is fully recoverable (first row), but only by giving up Windows' own
+  handling of the mouse, which the third row shows is not acceptable.
+
+Touch scrolling as on macOS therefore still needs a filter below the HID class driver, which over
+Bluetooth is a kernel driver.
+
+Practical note: after several record swaps in a row the mouse once failed to reconnect until it was
+clicked; a swap restarts the device's HID stack and the mouse must reconnect each time.
